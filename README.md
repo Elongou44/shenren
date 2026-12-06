@@ -1,6 +1,10 @@
 # 神人争锋 · Shenren
 
-一个用 Next.js 14 写的轻量角色卡社区：双榜单、楼中楼评论、标签投票、赞踩对抗、中英双语与明暗主题。适合作为小圈子社区的自托管底座，也可以直接当作 Next.js App Router + Prisma 的完整示例阅读。
+一个用 Next.js 14 写的角色卡社区示例：双榜单、楼中楼评论、标签投票、赞踩对抗、中英双语与明暗主题。代码结构完整、可直接运行，**仅用于个人学习与技术研究**——读代码、在本地跑起来理解 Next.js App Router 与 Prisma 的写法。
+
+> [!WARNING]
+> **本项目仅用于个人学习，不构成任何部署建议。**
+> 作者不支持、不鼓励将其部署为面向公众的站点，仓库也不提供公网部署指引。代码默认没有内容审核、举报与处置能力，而这类产品评价的对象是真人，涉及名誉权、肖像权与个人信息保护；一旦对外提供服务，运营者需自行承担全部法律责任。任何第三方部署的实例与本仓库无关。
 
 [![CI](https://github.com/Elongou44/shenren/actions/workflows/ci.yml/badge.svg)](https://github.com/Elongou44/shenren/actions/workflows/ci.yml)
 
@@ -24,7 +28,7 @@ npm run db:init && npm run db:seed && npm run dev
 - **社区组件**：意见箱、赞赏感谢墙、主题投票（示例议题，默认关闭）
 - **体验**：中英双语、明暗主题、分享卡（qrcode）、SEO（sitemap / Open Graph / JSON-LD）
 
-> 这是**无审核、无风控**的开放版本：注册后即可自由发布。不含举报、封禁、敏感词、人机验证等治理机制，部署到公网前请阅读 [SECURITY.md](SECURITY.md)。
+> 这是**无审核、无风控**的开放版本：注册后即可自由发布。不含举报、封禁、敏感词、人机验证等治理机制——这也是它只适合本地学习、不适合对外提供服务的原因，详见下方「已知限制」。
 
 ## 技术栈
 
@@ -56,25 +60,11 @@ npm run dev               # http://localhost:3000
 npm run db:seed
 ```
 
-生产构建：
+构建校验（CI 同样执行，用于确认代码可编译）：
 
 ```bash
 npm run build
-npm run start
 ```
-
-### Docker
-
-```bash
-docker build -t shenren .
-docker run -d -p 3000:3000 \
-  -e JWT_SECRET="$(openssl rand -base64 32)" \
-  -e ADMIN_USERNAME=admin \
-  -v "$PWD/data:/app/prisma" \
-  shenren
-```
-
-容器首次启动会自动建表。`/app/prisma` 挂载出来，SQLite 文件才不会随容器销毁。
 
 ## 环境变量
 
@@ -127,17 +117,18 @@ npm run avatars:placeholder        # 输出到 public/hero-avatars-placeholder/
 
 ## 已知限制
 
-- 无内容审核与举报处置，不适合直接开放注册的公众站点
-- SQLite 单文件，写入并发有限；高流量请换 PostgreSQL
-- 图片存本地磁盘，多实例部署需要共享存储或改对象存储
+这些限制是本项目**只适合本地学习、不适合对外提供服务**的原因：
+
+- 无内容审核与举报处置，任何人都可以注册发帖
+- SQLite 单文件，写入并发有限
+- 图片存本地磁盘，无对象存储
 - 会话有效期 10 年，没有主动踢人与设备管理
-
-## 部署
-
-Nginx 反代、进程守护与备份说明见 [DEPLOY.md](DEPLOY.md)。
+- 评价对象是真人时，涉嫌侵犯名誉权、肖像权与个人信息，需运营者自行处置通知与删除请求
 
 ## 许可
 
 [AGPL-3.0-or-later](LICENSE)。你可以自由使用、修改、分发；如果作为网络服务对外提供，需要公开修改后的源码。
+
+许可授予的是代码层面的权利，**不代表作者认可将该代码用于公开运营**。
 
 游戏与角色相关内容版权归各自权利方所有，本项目与任何游戏官方无关。
