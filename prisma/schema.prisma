@@ -1,0 +1,334 @@
+// 神人争锋 - 数据模型
+// 一个记录《漫威争锋》游戏里「神人」的轻量社区。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============ 用户 ============
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique          // 账号用户名（唯一，注销后永久保留）
+  passwordHash String                    // bcrypt 哈希
+  isAdmin      Boolean  @default(false)  // 首个注册者为管理员
+  isDeleted    Boolean  @default(false)  // 已注销（用户名永久保留，不可重用）
+  createdAt    DateTime @default(now())
+
+  // 关系
+  heroes         Hero[]
+  comments       Comment[]
+  replies        CommentReply[]
+  replyTargets   CommentReply[]   @relation("ReplyTarget")
+  heroVotes      HeroVote[]
+  commentVotes   CommentVote[]
+  tagVotes       TagVote[]
+  tagsAdded      Tag[]
+  heroPicksAdded HeroPick[]
+  heroPickVotes  HeroPickVote[]
+  notifications  Notification[]
+  feedbacks      Feedback[]
+  sessions       Session[]
+  donations      Donation[]
+  heroRankingComments HeroRankingComment[]
+}
+
+// ============ 会话 ============
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId])
+}
+
+
+// ============ 神人卡 ============
+model Hero {
+  id          String   @id @default(cuid())
+  nickname    String   @unique
+  creatorId   String
+  creator     User     @relation(fields: [creatorId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  board       String   @default("black") // red=超神榜 | black=抽象榜
+  revealCreator Boolean @default(false)  // false=匿名 | true=显示发布者
+
+  intro        String?
+  introImages  String   @default("[]")
+  introReplayId String?
+
+  // 冗余计数（由 lib/hero-stats.ts 维护，供榜单排序）
+  likesCount    Int @default(0)
+  dislikesCount Int @default(0)
+  commentCount  Int @default(0)
+  netScore      Int @default(0)
+  hotScore      Int @default(0)
+
+  tags       Tag[]
+  comments   Comment[]
+  votes      HeroVote[]
+  heroPicks  HeroPick[]
+
+  @@index([creatorId])
+  @@index([netScore])
+  @@index([hotScore])
+  @@index([createdAt])
+}
+
+// ============ 标签 ============
+model Tag {
+  id        String   @id @default(cuid())
+  name      String
+  heroId    String
+  hero      Hero     @relation(fields: [heroId], references: [id], onDelete: Cascade)
+  creatorId String
+  creator   User     @relation(fields: [creatorId], references: [id])
+  createdAt DateTime @default(now())
+
+  votes TagVote[]
+
+  @@unique([name, heroId])
+  @@index([heroId])
+}
+
+// ============ 标签投票 ============
+model TagVote {
+  id        String   @id @default(cuid())
+  tagId     String
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([tagId, userId])
+  @@index([tagId])
+}
+
+// ============ 常用英雄 ============
+model HeroPick {
+  id        String   @id @default(cuid())
+  heroId    String
+  hero      Hero     @relation(fields: [heroId], references: [id], onDelete: Cascade)
+  heroKey   String
+  creatorId String
+  creator   User     @relation(fields: [creatorId], references: [id])
+  createdAt DateTime @default(now())
+
+  votes HeroPickVote[]
+
+  @@unique([heroId, heroKey])
+  @@index([heroId])
+}
+
+// ============ 常用英雄投票 ============
+model HeroPickVote {
+  id         String   @id @default(cuid())
+  heroPickId String
+  heroPick   HeroPick @relation(fields: [heroPickId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([heroPickId, userId])
+  @@index([heroPickId])
+}
+
+// ============ 神人赞/踩（互斥）============
+model HeroVote {
+  id        String   @id @default(cuid())
+  heroId    String
+  hero      Hero     @relation(fields: [heroId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  value     Int                        // 1=赞, -1=踩
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([heroId, userId])
+  @@index([heroId])
+}
+
+// ============ 吐槽 ============
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  heroId    String
+  hero      Hero     @relation(fields: [heroId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images    String
+  replayId  String?
+  createdAt DateTime @default(now())
+
+  votes   CommentVote[]
+  replies CommentReply[]
+
+  @@index([heroId])
+  @@index([userId])
+}
+
+// ============ 吐槽回复（多层）============
+model CommentReply {
+  id           String        @id @default(cuid())
+  content      String
+  commentId    String
+  comment      Comment       @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId     String?
+  parent       CommentReply? @relation("ReplyTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children     CommentReply[] @relation("ReplyTree")
+  targetUserId String?
+  targetUser   User?         @relation("ReplyTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  images       String
+  createdAt    DateTime      @default(now())
+
+  @@index([commentId])
+  @@index([userId])
+  @@index([parentId])
+}
+
+// ============ 吐槽赞/踩 ============
+model CommentVote {
+  id        String   @id @default(cuid())
+  commentId String
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  value     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([commentId, userId])
+  @@index([commentId])
+}
+
+// ============ 站内消息 ============
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  content   String
+  href      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ============ 意见箱 ============
+model Feedback {
+  id         String             @id @default(cuid())
+  userId     String
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content    String
+  category   String             @default("suggestion")
+  status     String             @default("pending")
+  isRead     Boolean            @default(false)
+  userRead   Boolean            @default(true)
+  reply      String?
+  repliedAt  DateTime?
+  createdAt  DateTime           @default(now())
+  messages   FeedbackMessage[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model FeedbackMessage {
+  id         String   @id @default(cuid())
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  feedbackId String
+  sender     String
+  content    String
+  createdAt  DateTime @default(now())
+
+  @@index([feedbackId])
+}
+
+
+
+// ============ 吐槽回复开关（单例）============
+model ReplySwitch {
+  id        String   @id @default("main")
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+// ============ 赞赏感谢墙 ============
+model Donation {
+  id          String   @id @default(cuid())
+  donorName   String
+  message     String?
+  donatedAt   DateTime @default(now())
+  enabled     Boolean  @default(true)
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([enabled, donatedAt])
+}
+
+// ============ 优化建议（免登录收集）============
+model SiteSuggestion {
+  id        String   @id @default(cuid())
+  content   String
+  contact   String?
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([handled])
+}
+
+// ============ 公投票 ============
+model PollVote {
+  id        String   @id @default(cuid())
+  pollKey   String
+  voterId   String
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([pollKey, voterId])
+  @@index([pollKey, value])
+}
+
+
+// ============ 英雄胜率榜吐槽 ============
+model HeroRankingComment {
+  id        String   @id @default(cuid())
+  heroKey   String
+  heroId    Int
+  heroName  String
+  content   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images    String   @default("[]")
+  createdAt DateTime @default(now())
+
+  @@index([heroKey, createdAt])
+  @@index([userId])
+}
+
+// ============ 闭站维护（单例）============
+model MaintenanceMode {
+  id        String   @id @default("main")
+  enabled   Boolean  @default(false)
+  title     String   @default("站点维护中")
+  content   String   @default("")
+  titleEn   String   @default("")
+  contentEn String   @default("")
+  updatedAt DateTime @updatedAt
+}
+

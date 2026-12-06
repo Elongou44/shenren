@@ -1,0 +1,35 @@
+# 依赖与构建产物
+node_modules
+.next
+.next-*
+out
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# 环境变量（只保留示例）
+.env
+.env.*
+!.env.example
+
+# 数据库：任何形态都不入库（含用户数据与备份）
+prisma/*.db
+prisma/*.db-*
+prisma/*.db.*
+prisma/*.sqlite
+prisma/*.sqlite3
+prisma/backups/
+*.db-journal
+*.db-wal
+
+# 用户上传的图片
+public/uploads/*
+!public/uploads/.gitkeep
+
+# 运行时凭据与工具数据
+.codebuddy/
+.dev-auth*.json
+scripts/dev-tools/.dev-auth*.json
+*.pem
+*.key

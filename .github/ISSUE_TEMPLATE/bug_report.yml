@@ -1,0 +1,42 @@
+name: Bug report
+description: 提交一个可复现的问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先搜索已有 Issue。安全相关问题请勿在此公开，见 SECURITY.md。
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题现象
+      description: 实际发生了什么，期望是什么
+      placeholder: 打开首页后列表一直空白，控制台报 ...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. npm run dev
+        2. 访问 /create 发布一条
+        3. 返回首页 ...
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      description: Node 版本、操作系统、部署方式（本地 / Docker / Vercel）
+      placeholder: Node 20.11 / macOS 14 / 本地
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图
+      description: 终端报错、浏览器控制台信息
+      render: shell
+    validations:
+      required: false
